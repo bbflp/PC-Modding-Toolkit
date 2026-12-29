@@ -1,0 +1,1 @@
+"""PC Modding Toolkit package."""
