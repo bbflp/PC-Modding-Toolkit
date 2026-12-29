@@ -141,7 +141,7 @@ class App(tk.Tk):
         ttk.Combobox(right,textvariable=self.priority,values=("Низкий","Средний","Высокий"),state="readonly",width=24).pack(fill="x",pady=(2,8))
         ttk.Button(right,text="Сохранить описание",command=self.save_note).pack(fill="x",pady=4)
         ttk.Separator(right).pack(fill="x",pady=9)
-        ttk.Label(right,text="Захват: Ctrl + Shift + F9\nСначала сделайте снимок через Win + Shift + S.",style="Muted.TLabel",wraplength=210).pack(anchor="w")
+        ttk.Label(right,text="Захват: Ctrl + Shift + F9\nГорячая клавиша сохраняет весь основной экран.",style="Muted.TLabel",wraplength=210).pack(anchor="w")
         ttk.Button(right,text="Включить горячую клавишу",command=self.enable_hotkey).pack(fill="x",pady=5)
 
     def collect_ui(self):
@@ -252,15 +252,16 @@ class App(tk.Tk):
 
     def capture_clipboard(self):
         try:
-            from PIL import ImageGrab
-            image=ImageGrab.grabclipboard()
-            if image is None:
-                self.after(0,lambda:self.status.set("В буфере нет картинки. Сделайте Win+Shift+S и скопируйте снимок."))
-                return
+            import mss
+            from PIL import Image
+            with mss.mss() as screen:
+                monitor = screen.monitors[1]
+                shot = screen.grab(monitor)
+                image = Image.frombytes("RGB", shot.size, shot.rgb)
             dest=self.library/"General"/f"capture_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.png"
             image.save(dest);rel=str(dest.relative_to(self.library))
             self.notes[rel]={"category":"General","problem":"","goal":"","priority":"Средний","added":datetime.now().isoformat(timespec="seconds")}
-            self.persist();self.after(0,self.refresh);self.after(0,lambda:self.status.set(f"Сохранён {dest.name}"))
+            self.persist();self.after(0,self.refresh);self.after(0,lambda:self.status.set(f"Снимок экрана сохранён: {dest.name}"))
         except Exception as e:self.after(0,lambda:self.status.set(f"Захват не удался: {e}"))
 
     def collect_files(self):
